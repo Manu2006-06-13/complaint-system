@@ -7,15 +7,14 @@ This command is intended for development databases only.
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
-from pwdlib import PasswordHash
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, engine
 from app.models import Block, Floor, Property, PropertyType, Unit, UnitType, User, UserRole
+from app.security import hash_password, verify_password
 
 DEMO_PASSWORD = "DemoPass123!"
-password_hash = PasswordHash.recommended()
 Model = TypeVar("Model")
 
 
@@ -110,8 +109,8 @@ def seed() -> list[tuple[str, str, str]]:
                     "unit_id": unit_id, "specialty": specialty,
                 }
                 if existing is None:
-                    values["password_hash"] = password_hash.hash(DEMO_PASSWORD)
-                elif not password_hash.verify(DEMO_PASSWORD, existing.password_hash):
+                    values["password_hash"] = hash_password(DEMO_PASSWORD)
+                elif not verify_password(DEMO_PASSWORD, existing.password_hash):
                     raise ValueError(f"Demo password has changed for {email}; leaving it untouched")
                 get_or_create(session, User, {"email": email}, values)
                 logins.append((demo.name, role.value, email))
